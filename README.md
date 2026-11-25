@@ -1,3 +1,8 @@
+# 注意
+このブランチはテスト専用です。
+普段使いにはお勧めしません。
+mainブランチからcloneしてコンパイルしてからご使用ください。
+
 # p2pquake-qt
 
 [P2P地震情報](https://www.p2pquake.net/) の [JSON API v2 / WebSocket API](https://www.p2pquake.net/develop/json_api_v2/) を使った、Linux 向けの非公式デスクトップクライアントです。C++20 と Qt 6 (Widgets / Network / WebSockets) で書かれています。
