@@ -347,6 +347,50 @@ private slots:
         QVERIFY(!notificationFor(userquake, settings));
     }
 
+    void sounds_data()
+    {
+        QTest::addColumn<bool>("critical");
+        QTest::addColumn<bool>("normal");
+        QTest::addColumn<bool>("emergency");
+        QTest::addColumn<int>("volume");
+        QTest::addColumn<Sound>("expected");
+
+        QTest::newRow("normal") << false << true << true << 80 << Sound::Normal;
+        QTest::newRow("critical") << true << true << true << 80 << Sound::Emergency;
+        QTest::newRow("normal off") << false << false << true << 80 << Sound::None;
+        // 通常の音を切っても緊急の音は鳴る
+        QTest::newRow("critical, normal off") << true << false << true << 80 << Sound::Emergency;
+        QTest::newRow("emergency off") << true << true << false << 80 << Sound::None;
+        QTest::newRow("normal, emergency off") << false << true << false << 80 << Sound::Normal;
+        QTest::newRow("muted") << true << true << true << 0 << Sound::None;
+    }
+
+    void sounds()
+    {
+        QFETCH(bool, critical);
+        QFETCH(bool, normal);
+        QFETCH(bool, emergency);
+        QFETCH(int, volume);
+        QFETCH(Sound, expected);
+
+        Notification notification;
+        notification.critical = critical;
+        QCOMPARE(soundFor(notification, SoundSettings{normal, emergency, volume}), expected);
+    }
+
+    void soundForRealEvents()
+    {
+        NotifySettings settings;
+        settings.minScale = Scale::S1;
+        const SoundSettings sound;
+        const auto quake = notificationFor(loadFixture(u"quake.json"_s).at(0), settings);
+        QVERIFY(quake);
+        QCOMPARE(soundFor(*quake, sound), Sound::Normal);
+        const auto eew = notificationFor(loadFixture(u"eew.json"_s).at(0), settings);
+        QVERIFY(eew);
+        QCOMPARE(soundFor(*eew, sound), Sound::Emergency);
+    }
+
     // ---- 一覧 ----
     void modelKeepsNewestFirstAndDropsDuplicates()
     {

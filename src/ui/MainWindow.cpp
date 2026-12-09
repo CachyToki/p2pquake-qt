@@ -5,6 +5,7 @@
 
 #include <QActionGroup>
 #include <QApplication>
+#include <QAudio>
 #include <QCloseEvent>
 #include <QLabel>
 #include <QListView>
@@ -13,6 +14,7 @@
 #include <QMessageBox>
 #include <QScrollBar>
 #include <QSettings>
+#include <QSoundEffect>
 #include <QSplitter>
 #include <QStatusBar>
 #include <QSystemTrayIcon>
@@ -70,6 +72,11 @@ MainWindow::MainWindow(QWidget *parent)
     m_peerLabel = new QLabel(this);
     statusBar()->addPermanentWidget(m_peerLabel);
     statusBar()->addPermanentWidget(m_stateLabel);
+
+    m_normalSound = new QSoundEffect(this);
+    m_normalSound->setSource(QUrl(u"qrc:/sounds/normal.wav"_s));
+    m_emergencySound = new QSoundEffect(this);
+    m_emergencySound->setSource(QUrl(u"qrc:/sounds/emergency.wav"_s));
 
     createActions();
     loadSettings();
@@ -236,6 +243,41 @@ void MainWindow::createActions()
         saveSettings();
     });
 
+    QMenu *soundMenu = settingsMenu->addMenu(u"通知音"_s);
+    m_soundNormalAction = soundMenu->addAction(u"通常の通知で鳴らす"_s);
+    m_soundNormalAction->setCheckable(true);
+    connect(m_soundNormalAction, &QAction::triggered, this, [this](bool on) {
+        m_sound.normal = on;
+        saveSettings();
+    });
+    m_soundEmergencyAction = soundMenu->addAction(u"緊急の通知で鳴らす（震度5弱以上・津波・緊急地震速報）"_s);
+    m_soundEmergencyAction->setCheckable(true);
+    connect(m_soundEmergencyAction, &QAction::triggered, this, [this](bool on) {
+        m_sound.emergency = on;
+        saveSettings();
+    });
+    soundMenu->addSeparator();
+    QMenu *volumeMenu = soundMenu->addMenu(u"音量"_s);
+    auto *volumeGroup = new QActionGroup(this);
+    for (const int volume : {25, 50, 75, 100}) {
+        QAction *action = volumeMenu->addAction(u"%1%"_s.arg(volume));
+        action->setCheckable(true);
+        action->setData(volume);
+        volumeGroup->addAction(action);
+        connect(action, &QAction::triggered, this, [this, volume] {
+            m_sound.volume = volume;
+            applySoundVolume();
+            saveSettings();
+            playSound(Sound::Normal);
+        });
+        m_soundVolumeActions.append(action);
+    }
+    soundMenu->addSeparator();
+    connect(soundMenu->addAction(u"通常の通知音を試す"_s), &QAction::triggered, this,
+            [this] { playSound(Sound::Normal); });
+    connect(soundMenu->addAction(u"緊急の通知音を試す"_s), &QAction::triggered, this,
+            [this] { playSound(Sound::Emergency); });
+
     settingsMenu->addSeparator();
     m_closeToTrayAction = settingsMenu->addAction(u"ウィンドウを閉じてもトレイに常駐する"_s);
     m_closeToTrayAction->setCheckable(true);
@@ -297,6 +339,25 @@ void MainWindow::loadSettings()
 
     // 設定の保存は triggered (ユーザーの操作) でのみ行うので、ここでの setChecked() では保存されない。
     m_notifyUserquakeAction->setChecked(m_notify.userquake);
+
+    m_sound.normal = settings.value("sound/normal", m_sound.normal).toBool();
+    m_sound.emergency = settings.value("sound/emergency", m_sound.emergency).toBool();
+    m_sound.volume = settings.value("sound/volume", m_sound.volume).toInt();
+    m_soundNormalAction->setChecked(m_sound.normal);
+    m_soundEmergencyAction->setChecked(m_sound.emergency);
+    matched = false;
+    for (QAction *action : std::as_const(m_soundVolumeActions)) {
+        const bool match = action->data().toInt() == m_sound.volume;
+        action->setChecked(match);
+        matched |= match;
+    }
+    if (!matched) {
+        m_sound.volume = SoundSettings().volume;
+        for (QAction *action : std::as_const(m_soundVolumeActions))
+            action->setChecked(action->data().toInt() == m_sound.volume);
+    }
+    applySoundVolume();
+
     m_closeToTrayAction->setChecked(settings.value("window/closeToTray", false).toBool());
     m_sandboxAction->setChecked(settings.value("api/sandbox", false).toBool());
     for (const auto &[category, action] : std::as_const(m_categoryActions)) {
@@ -313,6 +374,9 @@ void MainWindow::saveSettings() const
     QSettings settings;
     settings.setValue("notify/minScale", m_notify.minScale);
     settings.setValue("notify/userquake", m_notify.userquake);
+    settings.setValue("sound/normal", m_sound.normal);
+    settings.setValue("sound/emergency", m_sound.emergency);
+    settings.setValue("sound/volume", m_sound.volume);
     settings.setValue("window/closeToTray", m_closeToTrayAction->isChecked());
     settings.setValue("window/geometry", saveGeometry());
     settings.setValue("api/sandbox", m_sandboxAction->isChecked());
@@ -403,15 +467,44 @@ void MainWindow::setSandbox(bool sandbox)
 
 void MainWindow::notify(const Event &event)
 {
-    if (!m_tray)
-        return;
     const std::optional<Notification> notification = notificationFor(event, m_notify);
     if (!notification)
         return;
-    m_tray->showMessage(notification->title, notification->body,
-                        notification->critical ? QSystemTrayIcon::Warning
-                                               : QSystemTrayIcon::Information,
-                        kNotificationMs);
+    // 音はトレイが使えない環境でも鳴らす。
+    playSound(soundFor(*notification, m_sound));
+    if (m_tray) {
+        m_tray->showMessage(notification->title, notification->body,
+                            notification->critical ? QSystemTrayIcon::Warning
+                                                   : QSystemTrayIcon::Information,
+                            kNotificationMs);
+    }
+}
+
+void MainWindow::playSound(Sound sound)
+{
+    switch (sound) {
+    case Sound::None:
+        return;
+    case Sound::Normal:
+        // 緊急の音を鳴らしている間は、通常の音で遮らない。
+        if (!m_emergencySound->isPlaying())
+            m_normalSound->play();
+        return;
+    case Sound::Emergency:
+        m_normalSound->stop();
+        m_emergencySound->play();
+        return;
+    }
+}
+
+void MainWindow::applySoundVolume()
+{
+    // メニューの % は聞こえ方に比例させ、QSoundEffect には線形の値で渡す。
+    const qreal volume = QAudio::convertVolume(m_sound.volume / 100.0,
+                                               QAudio::LogarithmicVolumeScale,
+                                               QAudio::LinearVolumeScale);
+    m_normalSound->setVolume(volume);
+    m_emergencySound->setVolume(volume);
 }
 
 void MainWindow::showAndRaise()
