@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    # リリースの tar.xz と同じ環境 (Ubuntu 22.04 + 対応する最小の Qt 6.5) でビルドとテストを行う。
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ninja-build g++-12 libgl1-mesa-dev libxkbcommon-dev libpulse0 \
+            desktop-file-utils
+
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.5.3'
+          modules: 'qtwebsockets qtmultimedia'
+          cache: true
+
+      - name: Build
+        env:
+          CXX: g++-12
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Validate desktop entry
+        run: desktop-file-validate packaging/io.github.CachyToki.P2PQuakeQt.desktop

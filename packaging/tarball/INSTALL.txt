@@ -1,0 +1,34 @@
+P2P地震情報-qt (p2pquake-qt) ビルド済みパッケージ
+================================================
+
+このアーカイブには Qt が含まれていません。次のパッケージを先にインストールしてください
+(Qt 6.5 以上)。
+
+  Arch Linux:     sudo pacman -S qt6-base qt6-websockets qt6-multimedia
+  Fedora:         sudo dnf install qt6-qtbase-gui qt6-qtwebsockets qt6-qtmultimedia
+  Debian/Ubuntu:  sudo apt install libqt6widgets6 libqt6websockets6 libqt6multimedia6 \
+                      qt6-qpa-plugins
+
+Qt を入れずに使いたい場合は、AppImage 版か Flatpak 版を使ってください。
+
+そのまま起動する
+----------------
+
+  ./bin/p2pquake-qt
+
+インストールする (アプリケーションメニューに表示されます)
+--------------------------------------------------------
+
+  sudo cp -r bin share /usr/local/
+
+アンインストールする
+--------------------
+
+  sudo rm /usr/local/bin/p2pquake-qt \
+          /usr/local/share/applications/io.github.CachyToki.P2PQuakeQt.desktop \
+          /usr/local/share/metainfo/io.github.CachyToki.P2PQuakeQt.metainfo.xml \
+          /usr/local/share/icons/hicolor/scalable/apps/io.github.CachyToki.P2PQuakeQt.svg
+  sudo rm -r /usr/local/share/doc/p2pquake-qt
+
+ライセンスは share/doc/p2pquake-qt/LICENSE を参照してください。
+https://github.com/CachyToki/p2pquake-qt
