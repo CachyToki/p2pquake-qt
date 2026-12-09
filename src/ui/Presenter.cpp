@@ -647,4 +647,13 @@ std::optional<Notification> notificationFor(const Event &event, const NotifySett
     return std::nullopt;
 }
 
+Sound soundFor(const Notification &notification, const SoundSettings &settings)
+{
+    if (settings.volume <= 0)
+        return Sound::None;
+    if (notification.critical)
+        return settings.emergency ? Sound::Emergency : Sound::None;
+    return settings.normal ? Sound::Normal : Sound::None;
+}
+
 } // namespace p2pquake::ui

@@ -10,7 +10,7 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release)
 endif()
 
-find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets Network WebSockets)
+find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets Network WebSockets Multimedia)
 qt_standard_project_setup()
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
@@ -35,7 +35,7 @@ target_compile_definitions(p2pquake PUBLIC
     QT_NO_CAST_FROM_ASCII
     QT_NO_CAST_TO_ASCII
 )
-target_link_libraries(p2pquake PUBLIC Qt6::Widgets Qt6::Network Qt6::WebSockets)
+target_link_libraries(p2pquake PUBLIC Qt6::Widgets Qt6::Network Qt6::WebSockets Qt6::Multimedia)
 
 qt_add_resources(p2pquake "assets"
     PREFIX "/"
@@ -43,6 +43,8 @@ qt_add_resources(p2pquake "assets"
     FILES
         resources/epsp-area.csv
         resources/p2pquake-qt.svg
+        resources/sounds/normal.wav
+        resources/sounds/emergency.wav
 )
 
 qt_add_executable(p2pquake-qt src/main.cpp)

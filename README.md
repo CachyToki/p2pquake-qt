@@ -20,12 +20,13 @@ mainブランチからcloneしてコンパイルしてからご使用くださ�
   - 参加ピア数 (555): ステータスバーに表示
 - 種類ごとの絞り込み
 - システムトレイへの常駐とデスクトップ通知 (通知する最小震度を選択可能)
+- 通知音: 通常の通知と緊急の通知 (震度5弱以上・津波予報・緊急地震速報) で別の音を鳴らす。それぞれの有効・無効と音量を設定可能
 - 切断時の自動再接続 (2 秒〜最大 60 秒の間隔)。再接続後は履歴を取り直して欠落を補う
 - 動作確認用のサンドボックス接続 (設定メニュー)
 
 ## ビルド
 
-必要なもの: CMake 3.21 以上、C++20 コンパイラ、Qt 6.5 以上 (Base, WebSockets)。
+必要なもの: CMake 3.21 以上、C++20 コンパイラ、Qt 6.5 以上 (Base, WebSockets, Multimedia)。
 
 ```bash
 cmake -S . -B build -G Ninja
@@ -64,7 +65,8 @@ QT_FORCE_STDERR_LOGGING=1 QT_LOGGING_RULES="p2pquake.client.debug=true" ./build/
 | `src/core/Labels.*`, `AreaTable.*` | 震度・津波などの表示文字列、地域コード表 |
 | `src/ui/Presenter.*` | 一覧・詳細・通知の表示内容の生成 |
 | `src/ui/EventListModel.*`, `EventDelegate.*` | 一覧のモデルと描画 |
-| `src/ui/MainWindow.*` | メインウィンドウ、トレイ、設定 |
+| `src/ui/MainWindow.*` | メインウィンドウ、トレイ、通知音、設定 |
+| `resources/sounds/` | 通知音。`tools/gen_sounds.py` で生成したもの |
 
 ## 注意
 
