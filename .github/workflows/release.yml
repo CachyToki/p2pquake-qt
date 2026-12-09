@@ -5,6 +5,8 @@ name: Release
 on:
   push:
     tags: ['v*']
+    # develop への push では、リリースは作らずにパッケージのビルドだけを確かめる。
+    branches: [develop]
   workflow_dispatch: # 動作確認用。リリースは作らず、成果物だけをアップロードする。
 
 permissions:
