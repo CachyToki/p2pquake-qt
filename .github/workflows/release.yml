@@ -1,0 +1,146 @@
+# v* のタグを push すると、tar.xz・AppImage・Flatpak をビルドしてリリースの下書きを作る。
+# 下書きを確認してから GitHub 上で公開する。
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch: # 動作確認用。リリースは作らず、成果物だけをアップロードする。
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: version
+        name: Check version
+        run: |
+          version=$(sed -n 's/^project(p2pquake-qt VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "CMakeLists.txt: $version"
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::タグ $GITHUB_REF_NAME と CMakeLists.txt のバージョン $version が一致しません"
+            exit 1
+          fi
+          if ! grep -q "<release version=\"$version\"" packaging/io.github.CachyToki.P2PQuakeQt.metainfo.xml; then
+            echo "::error::metainfo.xml の <releases> に $version がありません"
+            exit 1
+          fi
+
+  tarball:
+    needs: version
+    # glibc 2.35 と Qt 6.5 を最低要件にするため、古めの環境でビルドする。
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ninja-build g++-12 libgl1-mesa-dev libxkbcommon-dev libpulse0
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.5.3'
+          modules: 'qtwebsockets qtmultimedia'
+          cache: true
+      - name: Build tar.xz
+        env:
+          CXX: g++-12
+        run: bash packaging/build-tarball.sh dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tarball
+          path: dist/*.tar.xz
+          if-no-files-found: error
+
+  appimage:
+    needs: version
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ninja-build g++-12 libgl1-mesa-dev libxkbcommon-dev libpulse0 file librsvg2-bin \
+            libegl1 libxkbcommon-x11-0 libwayland-client0 libwayland-cursor0 libwayland-egl1 \
+            libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 \
+            libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xkb1 \
+            libgstreamer1.0-0 libgstreamer-plugins-base1.0-0
+      # AppImage には Qt を同梱するので、tar.xz より新しい LTS を使う。
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          modules: 'qtwebsockets qtmultimedia qtwaylandcompositor'
+          cache: true
+      - name: Build AppImage
+        env:
+          CXX: g++-12
+          QMAKE: ${{ env.QT_ROOT_DIR }}/bin/qmake
+        run: bash packaging/build-appimage.sh dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: appimage
+          path: dist/*.AppImage
+          if-no-files-found: error
+
+  flatpak:
+    needs: version
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:kde-6.11
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          manifest-path: packaging/flatpak/io.github.CachyToki.P2PQuakeQt.yml
+          bundle: p2pquake-qt-${{ needs.version.outputs.version }}-x86_64.flatpak
+          cache-key: flatpak-builder-${{ github.sha }}
+          upload-artifact: false
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flatpak
+          path: '*.flatpak'
+          if-no-files-found: error
+
+  release:
+    needs: [version, tarball, appimage, flatpak]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum * | tee SHA256SUMS
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          cat > notes.md <<EOF
+          ## ダウンロード
+
+          | ファイル | 内容 |
+          | --- | --- |
+          | \`p2pquake-qt-$VERSION-x86_64.AppImage\` | Qt を同梱した単体の実行ファイル。\`chmod +x\` して起動 |
+          | \`p2pquake-qt-$VERSION-x86_64.flatpak\` | \`flatpak install --user p2pquake-qt-$VERSION-x86_64.flatpak\` でインストール (Flathub の KDE ランタイムを使用) |
+          | \`p2pquake-qt-$VERSION-linux-x86_64.tar.xz\` | Qt を同梱しないビルド。システムの Qt 6.5 以上が必要 (中の INSTALL.txt 参照) |
+          | \`SHA256SUMS\` | チェックサム |
+
+          EOF
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+            --title "p2pquake-qt $VERSION" --notes-file notes.md --generate-notes

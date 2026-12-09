@@ -31,3 +31,17 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## AppImage 版に同梱しているライブラリ
+
+AppImage 版 (`p2pquake-qt-<version>-x86_64.AppImage`) には、実行に必要な次のライブラリをそのまま同梱しています。
+いずれも改変していません。tar.xz 版と Flatpak 版には含まれません (システムまたは Flatpak ランタイムのものを使います)。
+
+- [Qt 6](https://www.qt.io/) (Qt Base, Qt WebSockets, Qt Multimedia, Qt Wayland など): GNU LGPL v3。
+  ソースコードは <https://download.qt.io/official_releases/qt/> から入手できます。
+- [FFmpeg](https://ffmpeg.org/) (Qt Multimedia が使用): GNU LGPL v2.1 以降。
+  ソースコードは <https://ffmpeg.org/download.html> から入手できます。
+- その他、ビルド環境 (Ubuntu) の共有ライブラリ (libxcb、libxkbcommon、libpulse など)。
+  それぞれのライセンスに従います。
+
+LGPL の条件により、AppImage を展開 (`--appimage-extract`) して同梱のライブラリを差し替えることができます。
