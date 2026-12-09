@@ -1,12 +1,15 @@
 [Desktop Entry]
 Type=Application
 Name=P2P Quake
-Name[ja]=P2P地震情報
+Name[ja]=P2P地震情報-qt
 GenericName=Earthquake Information Viewer
 GenericName[ja]=地震情報ビューア
 Comment=Earthquake, tsunami and EEW information from the P2PQuake API
 Comment[ja]=P2P地震情報 API から地震情報・津波予報・緊急地震速報を受信して表示します
 Exec=p2pquake-qt
-Icon=p2pquake-qt
+Icon=io.github.CachyToki.P2PQuakeQt
 Terminal=false
-Categories=Qt;Utility;Science;
+Categories=Qt;Science;Geoscience;
+Keywords=earthquake;tsunami;EEW;Japan;
+Keywords[ja]=地震;津波;緊急地震速報;震度;
+StartupWMClass=p2pquake-qt

@@ -9,6 +9,7 @@
 class QAction;
 class QLabel;
 class QListView;
+class QSoundEffect;
 class QSystemTrayIcon;
 class QTextBrowser;
 
@@ -47,6 +48,8 @@ private:
     void onStateChanged(Client::State state);
     void setSandbox(bool sandbox);
     void notify(const Event &event);
+    void playSound(Sound sound);
+    void applySoundVolume();
     void showAndRaise();
     void quitApplication();
     void showAbout();
@@ -55,16 +58,22 @@ private:
     EventListModel m_model;
     CategoryFilterModel m_filter;
     NotifySettings m_notify;
+    SoundSettings m_sound;
 
     QListView *m_list = nullptr;
     QTextBrowser *m_detail = nullptr;
     QLabel *m_stateLabel = nullptr;
     QLabel *m_peerLabel = nullptr;
     QSystemTrayIcon *m_tray = nullptr;
+    QSoundEffect *m_normalSound = nullptr;
+    QSoundEffect *m_emergencySound = nullptr;
 
     QList<QPair<Category, QAction *>> m_categoryActions;
     QList<QAction *> m_notifyActions;
     QAction *m_notifyUserquakeAction = nullptr;
+    QAction *m_soundNormalAction = nullptr;
+    QAction *m_soundEmergencyAction = nullptr;
+    QList<QAction *> m_soundVolumeActions;
     QAction *m_sandboxAction = nullptr;
     QAction *m_closeToTrayAction = nullptr;
 

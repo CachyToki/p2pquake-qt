@@ -38,6 +38,15 @@ struct NotifySettings {
     bool enabled() const { return minScale != Disabled; }
 };
 
+// 通知に合わせて鳴らす音。緊急の通知 (Notification::critical) には Emergency を使う。
+enum class Sound { None, Normal, Emergency };
+
+struct SoundSettings {
+    bool normal = true;    // 通常の通知で鳴らす
+    bool emergency = true; // 緊急の通知で鳴らす
+    int volume = 75;       // 0〜100 (%)
+};
+
 QColor scaleBackground(int scale);
 QColor scaleForeground(int scale);
 
@@ -49,6 +58,7 @@ QDateTime sortTime(const Event &event);
 Summary summarize(const Event &event);
 QString detailHtml(const Event &event);
 std::optional<Notification> notificationFor(const Event &event, const NotifySettings &settings);
+Sound soundFor(const Notification &notification, const SoundSettings &settings);
 
 } // namespace p2pquake::ui
 

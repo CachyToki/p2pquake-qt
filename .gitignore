@@ -1,1 +1,6 @@
+.claude/
 build/
+dist/
+build-tools/
+build-flatpak/
+.flatpak-builder/

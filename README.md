@@ -15,12 +15,23 @@
   - 参加ピア数 (555): ステータスバーに表示
 - 種類ごとの絞り込み
 - システムトレイへの常駐とデスクトップ通知 (通知する最小震度を選択可能)
+- 通知音: 通常の通知と緊急の通知 (震度5弱以上・津波予報・緊急地震速報) で別の音を鳴らす。それぞれの有効・無効と音量を設定可能
 - 切断時の自動再接続 (2 秒〜最大 60 秒の間隔)。再接続後は履歴を取り直して欠落を補う
 - 動作確認用のサンドボックス接続 (設定メニュー)
 
+## インストール
+
+[Releases](https://github.com/CachyToki/p2pquake-qt/releases) から次のいずれかをダウンロードしてください (x86_64)。
+
+| ファイル | 内容 |
+| --- | --- |
+| `p2pquake-qt-<version>-x86_64.AppImage` | Qt を同梱した単体の実行ファイル。`chmod +x` してそのまま起動できます |
+| `p2pquake-qt-<version>-x86_64.flatpak` | `flatpak install --user <ファイル>` でインストール。Flathub の KDE ランタイムを使います |
+| `p2pquake-qt-<version>-linux-x86_64.tar.xz` | Qt を同梱しないビルド。システムの Qt 6.5 以上が必要です (中の `INSTALL.txt` 参照) |
+
 ## ビルド
 
-必要なもの: CMake 3.21 以上、C++20 コンパイラ、Qt 6.5 以上 (Base, WebSockets)。
+必要なもの: CMake 3.21 以上、C++20 コンパイラ、Qt 6.5 以上 (Base, WebSockets, Multimedia)。
 
 ```bash
 cmake -S . -B build -G Ninja
@@ -28,7 +39,7 @@ cmake --build build
 ./build/p2pquake-qt
 ```
 
-インストールする場合 (実行ファイル、`.desktop`、アイコン):
+インストールする場合 (実行ファイル、`.desktop`、アイコン、AppStream メタデータ):
 
 ```bash
 sudo cmake --install build --prefix /usr/local
@@ -59,7 +70,10 @@ QT_FORCE_STDERR_LOGGING=1 QT_LOGGING_RULES="p2pquake.client.debug=true" ./build/
 | `src/core/Labels.*`, `AreaTable.*` | 震度・津波などの表示文字列、地域コード表 |
 | `src/ui/Presenter.*` | 一覧・詳細・通知の表示内容の生成 |
 | `src/ui/EventListModel.*`, `EventDelegate.*` | 一覧のモデルと描画 |
-| `src/ui/MainWindow.*` | メインウィンドウ、トレイ、設定 |
+| `src/ui/MainWindow.*` | メインウィンドウ、トレイ、通知音、設定 |
+| `resources/sounds/` | 通知音。`tools/gen_sounds.py` で生成したもの |
+| `packaging/` | `.desktop`・AppStream メタデータ、tar.xz / AppImage のビルドスクリプト、Flatpak のマニフェスト |
+| `.github/workflows/` | CI と、`v*` タグでリリースの下書きを作るワークフロー |
 
 ## 注意
 

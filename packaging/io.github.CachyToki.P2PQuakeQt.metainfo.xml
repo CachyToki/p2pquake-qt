@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright 2026 CachyToki -->
+<component type="desktop-application">
+  <id>io.github.CachyToki.P2PQuakeQt</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+
+  <name>P2P Quake</name>
+  <name xml:lang="ja">P2P地震情報-qt</name>
+  <summary>Earthquake, tsunami and EEW information from the P2PQuake API</summary>
+  <summary xml:lang="ja">地震情報・津波予報・緊急地震速報を受信して表示します</summary>
+
+  <developer id="io.github.cachytoki">
+    <name>CachyToki</name>
+  </developer>
+
+  <description>
+    <p>
+      An unofficial desktop client for the P2P Quake (P2P地震情報) JSON API v2 and WebSocket API.
+      It receives earthquake information, tsunami forecasts and Earthquake Early Warnings issued
+      by the Japan Meteorological Agency in real time, together with earthquake detections reported
+      by P2P Quake users.
+    </p>
+    <p xml:lang="ja">
+      P2P地震情報の JSON API v2 / WebSocket API を使った非公式のデスクトップクライアントです。
+      気象庁が発表する地震情報・津波予報・緊急地震速報（警報）と、P2P地震情報ユーザーによる地震感知情報を
+      リアルタイムに受信して表示します。
+    </p>
+    <ul>
+      <li>Earthquake information with seismic intensities by area</li>
+      <li xml:lang="ja">地震情報（震源・各地の震度）</li>
+      <li>Tsunami forecasts by region</li>
+      <li xml:lang="ja">津波予報（予報区ごとの種類・予想高さ）</li>
+      <li>Earthquake Early Warnings (warnings and detections)</li>
+      <li xml:lang="ja">緊急地震速報（警報）と発表検出</li>
+      <li>Desktop notifications from the system tray with a configurable intensity threshold</li>
+      <li xml:lang="ja">システムトレイへの常駐とデスクトップ通知（通知する最小震度を選択可能）</li>
+      <li>Separate notification sounds for normal and emergency information</li>
+      <li xml:lang="ja">通常の通知と緊急の通知で別の通知音</li>
+    </ul>
+    <p>
+      Deliveries may be delayed or missing. Do not rely on this application to protect yourself.
+    </p>
+    <p xml:lang="ja">
+      配信には遅延や欠落があり得ます。身を守るための情報源としては使用しないでください。
+    </p>
+  </description>
+
+  <launchable type="desktop-id">io.github.CachyToki.P2PQuakeQt.desktop</launchable>
+  <provides>
+    <binary>p2pquake-qt</binary>
+  </provides>
+
+  <url type="homepage">https://github.com/CachyToki/p2pquake-qt</url>
+  <url type="bugtracker">https://github.com/CachyToki/p2pquake-qt/issues</url>
+  <url type="vcs-browser">https://github.com/CachyToki/p2pquake-qt</url>
+
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/CachyToki/p2pquake-qt/main/docs/screenshot.png</image>
+      <caption>Event list and details</caption>
+    </screenshot>
+  </screenshots>
+
+  <categories>
+    <category>Science</category>
+    <category>Geoscience</category>
+  </categories>
+  <keywords>
+    <keyword>earthquake</keyword>
+    <keyword>tsunami</keyword>
+    <keyword>EEW</keyword>
+    <keyword xml:lang="ja">地震</keyword>
+    <keyword xml:lang="ja">津波</keyword>
+    <keyword xml:lang="ja">緊急地震速報</keyword>
+  </keywords>
+
+  <supports>
+    <internet>always</internet>
+  </supports>
+
+  <content_rating type="oars-1.1"/>
+
+  <releases>
+    <release version="0.1.1" date="2026-12-08">
+      <description>
+        <p>First public release.</p>
+        <ul>
+          <li>Notification sounds for normal and emergency information, with volume settings</li>
+          <li>Release builds as Flatpak, AppImage and tar.xz</li>
+        </ul>
+      </description>
+    </release>
+  </releases>
+</component>
